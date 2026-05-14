@@ -1,0 +1,77 @@
+{
+  "groups": [
+    {
+      "name": "aroxai",
+      "type": "com.aroxai.aroxai.config.AroxAiProperties",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties"
+    },
+    {
+      "name": "aroxai.anthropic",
+      "type": "com.aroxai.aroxai.config.AroxAiProperties$Anthropic",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties",
+      "sourceMethod": "public com.aroxai.aroxai.config.AroxAiProperties.Anthropic getAnthropic() "
+    },
+    {
+      "name": "aroxai.chat",
+      "type": "com.aroxai.aroxai.config.AroxAiProperties$Chat",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties",
+      "sourceMethod": "public com.aroxai.aroxai.config.AroxAiProperties.Chat getChat() "
+    },
+    {
+      "name": "aroxai.rate-limit",
+      "type": "com.aroxai.aroxai.config.AroxAiProperties$RateLimit",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties",
+      "sourceMethod": "public com.aroxai.aroxai.config.AroxAiProperties.RateLimit getRateLimit() "
+    }
+  ],
+  "properties": [
+    {
+      "name": "aroxai.anthropic.api-key",
+      "type": "java.lang.String",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties$Anthropic"
+    },
+    {
+      "name": "aroxai.anthropic.api-version",
+      "type": "java.lang.String",
+      "description": "Messages API version header",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties$Anthropic"
+    },
+    {
+      "name": "aroxai.anthropic.base-url",
+      "type": "java.lang.String",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties$Anthropic"
+    },
+    {
+      "name": "aroxai.chat.default-max-tokens",
+      "type": "java.lang.Integer",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties$Chat"
+    },
+    {
+      "name": "aroxai.chat.default-model",
+      "type": "java.lang.String",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties$Chat"
+    },
+    {
+      "name": "aroxai.chat.default-temperature",
+      "type": "java.lang.Double",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties$Chat"
+    },
+    {
+      "name": "aroxai.chat.title-max-tokens",
+      "type": "java.lang.Integer",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties$Chat"
+    },
+    {
+      "name": "aroxai.models",
+      "type": "java.util.List<com.aroxai.aroxai.config.AroxAiProperties$ModelOption>",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties"
+    },
+    {
+      "name": "aroxai.rate-limit.requests-per-minute",
+      "type": "java.lang.Integer",
+      "description": "Max streaming chat requests per client key per minute",
+      "sourceType": "com.aroxai.aroxai.config.AroxAiProperties$RateLimit"
+    }
+  ],
+  "hints": []
+}

@@ -1,0 +1,36 @@
+server:
+  port: 8080
+  compression:
+    enabled: false
+  tomcat:
+    connection-timeout: 30m
+
+spring:
+  application:
+    name: aroxai
+  mvc:
+    async:
+      request-timeout: 1800000
+
+logging:
+  level:
+    root: INFO
+    com.aroxai: INFO
+
+aroxai:
+  anthropic:
+    api-key: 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
+    base-url: https://api.anthropic.com
+    api-version: "2023-06-01"
+
+  chat:
+    default-model: claude-3-5-sonnet-20241022
+    default-max-tokens: 8192
+    default-temperature: 0.7
+    title-max-tokens: 48
+
+  models:
+    - id: claude-3-5-sonnet-20241022
+      label: Claude 3.5 Sonnet
+    - id: claude-3-5-haiku-20241022
+      label: Claude 3.5 Haiku

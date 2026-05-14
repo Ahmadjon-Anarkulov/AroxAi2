@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AroxAi — Premium AI Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.10.0/build/styles/tokyo-night-dark.min.css" crossorigin="anonymous" />
+  <style>
+    :root {
+      --bg0: #0a0e27;
+      --bg1: #0f1629;
+      --accent: #4f46e5;
+      --accent-light: #6366f1;
+      --accent-dark: #3730a3;
+      --text: #f0f4f8;
+      --text-muted: #a0aec0;
+      --border: rgba(79, 70, 229, 0.2);
+      --radius: 12px;
+      --shadow: 0 10px 40px rgba(79, 70, 229, 0.1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: linear-gradient(135deg, var(--bg0) 0%, var(--bg1) 100%); color: var(--text); font-family: "Outfit", system-ui, sans-serif; overflow: hidden; }
+    #app { position: relative; display: grid; grid-template-columns: 280px 1fr; height: 100dvh; gap: 0; }
+    @media (max-width: 960px) {
+      #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      aside.sidebar { max-height: 35vh; }
+    }
+    aside.sidebar {
+      display: flex; flex-direction: column; gap: 12px; min-height: 0;
+      background: rgba(15, 22, 41, 0.8); border-right: 1px solid var(--border);
+      padding: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px; padding: 8px 0 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-weight: 900; font-size: 20px;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: white; box-shadow: 0 4px 20px rgba(79, 70, 229, 0.3);
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.04em; font-weight: 800; }
+    .brand span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.08em; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn {
+      appearance: none; border: 1px solid rgba(182,108,255,0.35); color: var(--text);
+      background: linear-gradient(135deg, rgba(56,232,255,0.12), rgba(182,108,255,0.12));
+      border-radius: 12px; padding: 10px 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    button:hover, .btn:hover { transform: translateY(-1px); border-color: rgba(56,232,255,0.55); box-shadow: 0 0 24px rgba(56,232,255,0.18); }
+    button:active, .btn:active { transform: translateY(0); }
+    button.ghost { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.12); }
+    button.danger { border-color: rgba(255,80,120,0.45); background: rgba(255,80,120,0.08); }
+    .chat-list { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+    .chat-item {
+      padding: 12px 12px; border-radius: 14px; cursor: pointer; border: 1px solid transparent;
+      background: rgba(255,255,255,0.03);
+    }
+    .chat-item.active { border-color: rgba(56,232,255,0.45); box-shadow: 0 0 22px rgba(56,232,255,0.12); background: rgba(56,232,255,0.06); }
+    .chat-item .t { font-weight: 700; font-size: 14px; line-height: 1.25; }
+    .chat-item .m { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    main.console {
+      display: grid; grid-template-rows: 1fr auto; gap: 12px; min-height: 0;
+      background: linear-gradient(165deg, rgba(18,12,40,0.55), rgba(8,6,22,0.55));
+      border: 1px solid var(--stroke); border-radius: var(--radius); box-shadow: var(--shadow);
+      backdrop-filter: blur(18px) saturate(1.35); -webkit-backdrop-filter: blur(18px) saturate(1.35);
+      padding: 14px;
+    }
+    .messages {
+      overflow: auto; padding: 8px 6px 12px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth;
+    }
+    .msg { display: grid; grid-template-columns: 42px 1fr; gap: 10px; align-items: start; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-weight: 900; font-size: 13px;
+      border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04);
+      box-shadow: inset 0 0 18px rgba(182,108,255,0.12);
+    }
+    .msg.user .avatar { background: linear-gradient(145deg, rgba(56,232,255,0.25), rgba(182,108,255,0.15)); }
+    .msg.assistant .avatar { background: linear-gradient(145deg, rgba(182,108,255,0.35), rgba(255,61,240,0.12)); }
+    .bubble {
+      border-radius: 16px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(0,0,0,0.28); position: relative; overflow: hidden;
+    }
+    .msg.user .bubble { border-color: rgba(56,232,255,0.25); }
+    .msg.assistant .bubble { border-color: rgba(182,108,255,0.28); }
+    .bubble::before {
+      content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0.35;
+      background: linear-gradient(120deg, transparent 30%, rgba(56,232,255,0.18), transparent 70%);
+      transform: translateX(-40%); animation: sheen 6s ease-in-out infinite;
+    }
+    @keyframes sheen { 0%{transform:translateX(-45%)} 50%{transform:translateX(45%)} 100%{transform:translateX(-45%)} }
+    .bubble .md { position: relative; z-index: 1; font-size: 15px; line-height: 1.65; word-wrap: break-word; }
+    .md pre { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px; overflow: auto; }
+    .md code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; }
+    .md p { margin: 0.55em 0; }
+    .md h1,.md h2,.md h3 { margin: 0.75em 0 0.35em; letter-spacing: 0.02em; }
+    .md a { color: var(--neon-blue); }
+    .msg-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; position: relative; z-index: 2; }
+    .msg-actions button { padding: 8px 10px; font-size: 12px; border-radius: 10px; }
+    .composer {
+      display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end;
+      padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .composer textarea {
+      width: 100%; resize: none; min-height: 52px; max-height: 200px; padding: 12px 14px; border-radius: 14px;
+      border: 1px solid rgba(182,108,255,0.35); background: rgba(0,0,0,0.35); color: var(--text); font-family: inherit; font-size: 15px;
+      outline: none; box-shadow: inset 0 0 30px rgba(182,108,255,0.06);
+    }
+    .composer textarea:focus { border-color: rgba(56,232,255,0.55); box-shadow: 0 0 26px rgba(56,232,255,0.12), inset 0 0 30px rgba(56,232,255,0.06); }
+    .send-stack { display: flex; flex-direction: column; gap: 8px; }
+    .typing-caret::after {
+      content: ""; display: inline-block; width: 8px; height: 1.1em; margin-left: 2px; vertical-align: -2px;
+      background: linear-gradient(180deg, var(--neon-blue), var(--neon-violet));
+      box-shadow: 0 0 18px rgba(56,232,255,0.55); animation: blink 1.05s steps(1,end) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; display: none; place-items: center; padding: 18px;
+      background: rgba(0,0,0,0.55); backdrop-filter: blur(10px);
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: min(640px, 100%); border-radius: 18px; padding: 16px;
+      border: 1px solid rgba(182,108,255,0.35);
+      background: linear-gradient(160deg, rgba(24,16,48,0.92), rgba(8,6,22,0.92));
+      box-shadow: var(--shadow);
+    }
+    .modal h2 { margin: 0 0 12px; letter-spacing: 0.04em; }
+    .field { display: grid; gap: 8px; margin: 12px 0; }
+    .field label { font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    select, input[type="range"], input[type="number"], textarea.input {
+      width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.35); color: var(--text); padding: 10px 12px; font-family: inherit;
+    }
+    textarea.input { min-height: 90px; resize: vertical; }
+    .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .pill { font-size: 12px; color: var(--muted); padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.1); }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; z-index: 60; padding: 12px 14px; border-radius: 14px;
+      border: 1px solid rgba(56,232,255,0.35); background: rgba(6,4,16,0.85); display: none; max-width: min(520px, calc(100% - 32px));
+      box-shadow: 0 0 30px rgba(56,232,255,0.15);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h1>AroxAi</h1>
+          <span>AI Chat</span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="btn-new">+ Новый чат</button>
+        <button class="ghost" id="btn-settings">Настройки</button>
+      </div>
+      <div class="chat-list" id="chat-list"></div>
+      <div class="row" style="margin-top:auto;">
+        <span class="pill" id="status-pill">готов</span>
+        <span class="pill" id="model-pill">модель</span>
+      </div>
+    </aside>
+
+    <main class="console">
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <div class="composer">
+        <textarea id="input" rows="1" placeholder="Сообщение для AroxAI… (Shift+Enter — новая строка)"></textarea>
+        <div class="send-stack">
+          <button id="btn-send">Отправить</button>
+          <button class="danger ghost" id="btn-stop" disabled>Стоп</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal">
+      <h2 id="settings-title">Настройки AroxAI</h2>
+      <div class="field">
+        <label for="sel-model">Модель</label>
+        <select id="sel-model"></select>
+      </div>
+      <div class="field">
+        <label for="rng-temp">Температура <span id="lbl-temp"></span></label>
+        <input id="rng-temp" type="range" min="0" max="1" step="0.05" />
+      </div>
+      <div class="field">
+        <label for="num-max">Max tokens</label>
+        <input id="num-max" type="number" min="256" max="32000" step="256" />
+      </div>
+      <div class="field">
+        <label for="txt-system">Системный промпт (опционально)</label>
+        <textarea id="txt-system" class="input" placeholder="Например: отвечай кратко, как старший инженер…"></textarea>
+      </div>
+      <div class="toolbar" style="justify-content:flex-end;margin-top:10px;">
+        <button class="ghost" id="btn-close-settings">Закрыть</button>
+        <button id="btn-save-settings">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.10.0/build/highlight.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    const LS_CHATS = "aroxai_chats_v1";
+    const LS_SETTINGS = "aroxai_settings_v1";
+
+    const $ = (s) => document.querySelector(s);
+    const messagesEl = $("#messages");
+    const chatListEl = $("#chat-list");
+    const inputEl = $("#input");
+    const statusPill = $("#status-pill");
+    const modelPill = $("#model-pill");
+    const btnSend = $("#btn-send");
+    const btnStop = $("#btn-stop");
+    const toastEl = $("#toast");
+    const API_BASE = window.location.protocol === "file:" ? "http://localhost:8080" : "";
+
+    /** @type {{id:string,title:string,created:number,updated:number,messages:{role:string,content:string}[]}[]} */
+    let chats = [];
+    /** @type {string|null} */
+    let activeId = null;
+    let abortCtrl = null;
+
+    const defaultSettings = () => ({
+      model: "",
+      temperature: 0.7,
+      maxTokens: 8192,
+      system: ""
+    });
+
+    let settings = loadSettings();
+
+    function loadSettings() {
+      try { return { ...defaultSettings(), ...JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}") }; }
+      catch { return defaultSettings(); }
+    }
+    function saveSettings() { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }
+
+    function loadChats() {
+      try { chats = JSON.parse(localStorage.getItem(LS_CHATS) || "[]"); }
+      catch { chats = []; }
+      if (!Array.isArray(chats)) chats = [];
+    }
+    function saveChats() { localStorage.setItem(LS_CHATS, JSON.stringify(chats)); }
+
+    function activeChat() { return chats.find(c => c.id === activeId) || null; }
+
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 3200);
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function configureMarked() {
+      marked.use({
+        gfm: true,
+        breaks: true,
+        renderer: {
+          code({ text, lang }) {
+            const language = hljs.getLanguage(lang || "") ? (lang || "plaintext") : "plaintext";
+            try {
+              const highlighted = hljs.highlight(text, { language }).value;
+              return `<pre><code class="hljs language-${language}">${highlighted}</code></pre>`;
+            } catch {
+              return `<pre><code class="hljs">${escapeHtml(text)}</code></pre>`;
+            }
+          }
+        }
+      });
+    }
+
+    function renderMarkdown(md) {
+      try {
+        if (!md || typeof md !== "string") {
+          console.warn("[AroxAI] renderMarkdown: invalid input", typeof md, md);
+          return "";
+        }
+        const raw = marked.parse(md);
+        if (!raw || typeof raw !== "string") {
+          console.warn("[AroxAI] renderMarkdown: marked.parse returned non-string", typeof raw);
+          return escapeHtml(md);
+        }
+        const sanitized = DOMPurify.sanitize(raw, { USE_PROFILES: { html: true } });
+        return sanitized || "";
+      } catch (e) {
+        console.error("[AroxAI] renderMarkdown error:", e);
+        return escapeHtml(md || "");
+      }
+    }
+
+    function renderMath(rootEl) {
+      if (!window.renderMathInElement || !rootEl) return;
+      renderMathInElement(rootEl, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false
+      });
+    }
+
+    function autoResize() {
+      inputEl.style.height = "0px";
+      inputEl.style.height = Math.min(200, Math.max(52, inputEl.scrollHeight)) + "px";
+    }
+
+    function setStatus(t) { statusPill.textContent = t; }
+
+    function renderChatList() {
+      chatListEl.innerHTML = "";
+      const sorted = [...chats].sort((a, b) => b.updated - a.updated);
+      for (const c of sorted) {
+        const div = document.createElement("div");
+        div.className = "chat-item" + (c.id === activeId ? " active" : "");
+        div.innerHTML = `<div class="t">${escapeHtml(c.title || "Чат")}</div><div class="m">${c.messages.length} сообщ.</div>`;
+        div.onclick = () => selectChat(c.id);
+        chatListEl.appendChild(div);
+      }
+    }
+
+    function selectChat(id) {
+      activeId = id;
+      renderChatList();
+      renderMessages();
+    }
+
+    function newChat() {
+      const c = { id: crypto.randomUUID(), title: "Новый чат", created: Date.now(), updated: Date.now(), messages: [] };
+      chats.unshift(c);
+      saveChats();
+      selectChat(c.id);
+      inputEl.focus();
+    }
+
+    function renderMessages() {
+      const chat = activeChat();
+      messagesEl.innerHTML = "";
+      if (!chat) {
+        console.log("[AroxAI] renderMessages: no active chat");
+        return;
+      }
+      modelPill.textContent = (settings.model || "default").split("/").pop();
+      chat.messages.forEach((m, idx) => {
+        console.log(`[AroxAI] renderMessages: msg ${idx}, role=${m.role}, len=${(m.content || "").length}`);
+        const wrap = document.createElement("div");
+        wrap.className = "msg " + (m.role === "user" ? "user" : "assistant");
+        const av = document.createElement("div");
+        av.className = "avatar";
+        av.textContent = m.role === "user" ? "YOU" : "AX";
+        const col = document.createElement("div");
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        const md = document.createElement("div");
+        md.className = "md";
+        
+        try {
+          if (m.role === "assistant") {
+            md.innerHTML = renderMarkdown(m.content);
+          } else {
+            const wrapped = "```text\n" + (m.content || "") + "\n```";
+            const rendered = renderMarkdown(wrapped);
+            if (typeof rendered === "string") {
+              md.innerHTML = rendered.replace(/<pre><code class="language-text">/g, '<pre><code class="language-text" style="white-space:pre-wrap">');
+            } else {
+              console.warn("[AroxAI] renderMessages: rendered is not string", typeof rendered);
+              md.innerHTML = escapeHtml(m.content || "");
+            }
+          }
+        } catch (e) {
+          console.error("[AroxAI] renderMessages: markdown render error", e);
+          md.innerHTML = escapeHtml(m.content || "");
+        }
+        
+        bubble.appendChild(md);
+        col.appendChild(bubble);
+
+        if (m.role === "assistant") {
+          const actions = document.createElement("div");
+          actions.className = "msg-actions";
+          const bCopy = document.createElement("button");
+          bCopy.className = "ghost";
+          bCopy.textContent = "Копировать";
+          bCopy.onclick = async () => {
+            try { await navigator.clipboard.writeText(m.content); toast("Скопировано"); } catch (e) { console.error("[AroxAI] copy error:", e); toast("Не удалось скопировать"); }
+          };
+          const bRegen = document.createElement("button");
+          bRegen.className = "ghost";
+          bRegen.textContent = "Регенерация";
+          bRegen.onclick = () => regenerateFrom(idx);
+          actions.appendChild(bCopy);
+          actions.appendChild(bRegen);
+          col.appendChild(actions);
+        }
+
+        wrap.appendChild(av);
+        wrap.appendChild(col);
+        messagesEl.appendChild(wrap);
+        renderMath(md);
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function appendStreamingBubble() {
+      const wrap = document.createElement("div");
+      wrap.className = "msg assistant";
+      wrap.dataset.streaming = "1";
+      wrap.innerHTML = `<div class="avatar">AX</div><div><div class="bubble"><div class="md typing-caret" id="stream-md"></div></div></div>`;
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return $("#stream-md");
+    }
+
+    function removeStreamingBubble() {
+      const el = messagesEl.querySelector('[data-streaming="1"]');
+      if (el) el.remove();
+    }
+
+    function logErr(scope, err) {
+      console.error("[AroxAI]", scope, err);
+    }
+
+    /** Backend sends each delta as JSON: {"text":"..."} or plain text */
+    function decodeDeltaText(raw) {
+      try {
+        const s = (raw || "").trim();
+        if (!s) {
+          console.warn("[AroxAI] decodeDeltaText: empty input");
+          return "";
+        }
+        
+        if (s.startsWith("{")) {
+          try {
+            const o = JSON.parse(s);
+            if (o && typeof o.text === "string") {
+              console.log("[AroxAI] decodeDeltaText: JSON delta, len=" + o.text.length);
+              return o.text;
+            }
+            console.warn("[AroxAI] decodeDeltaText: JSON has no .text field", Object.keys(o || {}));
+          } catch (parseErr) {
+            console.warn("[AroxAI] decodeDeltaText: JSON parse failed", parseErr.message);
+            return s;
+          }
+        }
+        console.log("[AroxAI] decodeDeltaText: plain text delta, len=" + s.length);
+        return s;
+      } catch (e) {
+        console.error("[AroxAI] decodeDeltaText exception:", e);
+        return "";
+      }
+    }
+
+    /**
+     * SSE frames end with blank line. Normalizes CRLF; joins multiple data: lines with \\n.
+     */
+    function consumeSseBuffer(buffer, onFrame) {
+      try {
+        const text = (buffer || "").replace(/\r\n/g, "\n");
+        if (!text || !text.length) return "";
+        
+        let start = 0;
+        let i = 0;
+        let frameCount = 0;
+        
+        while (i < text.length) {
+          const j = text.indexOf("\n\n", i);
+          if (j === -1) break;
+          
+          const frame = text.slice(start, j);
+          start = j + 2;
+          i = start;
+          
+          if (!frame.trim()) continue;
+          
+          frameCount++;
+          let eventName = "message";
+          const dataLines = [];
+          
+          for (const line of frame.split("\n")) {
+            if (line.startsWith("event:")) {
+              eventName = line.slice(6).trim().toLowerCase();
+            } else if (line.startsWith("data:")) {
+              const dataContent = line.slice(5);
+              dataLines.push(dataContent.length > 0 && dataContent[0] === " " ? dataContent.slice(1) : dataContent);
+            } else if (line.startsWith(":")) {
+              // comment line, ignore
+            }
+          }
+          
+          const data = dataLines.join("\n");
+          if (data.length) {
+            try {
+              onFrame(eventName, data);
+            } catch (frameErr) {
+              console.error(`[AroxAI] onFrame error for event '${eventName}':`, frameErr);
+              throw frameErr;
+            }
+          }
+        }
+        
+        console.log(`[AroxAI] consumeSseBuffer: processed ${frameCount} frames, remaining=${text.length - start} bytes`);
+        return text.slice(start);
+      } catch (e) {
+        console.error("[AroxAI] consumeSseBuffer exception:", e);
+        throw e;
+      }
+    }
+
+    async function parseErrorResponse(res) {
+      const t = await res.text().catch(() => "");
+      if (!t) return "HTTP " + res.status;
+      try {
+        const j = JSON.parse(t);
+        if (j.message) return j.message;
+        if (j.error && typeof j.error === "string") return j.error;
+      } catch { /* not JSON */ }
+      return t.length > 400 ? t.slice(0, 400) + "…" : t;
+    }
+
+    async function maybeAutoTitle(chat, userText) {
+      if (!chat || (chat.title && chat.title !== "Новый чат")) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/chat/title`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: userText.slice(0, 4000), model: settings.model || undefined })
+        });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (j.title) {
+          chat.title = j.title;
+          chat.updated = Date.now();
+          saveChats();
+          renderChatList();
+        }
+      } catch { /* ignore */ }
+    }
+
+    async function sendMessage() {
+      console.log("[AroxAI] sendMessage called");
+      const chat = activeChat();
+      if (!chat) {
+        console.log("[AroxAI] No active chat, creating new one");
+        newChat();
+        return sendMessage();
+      }
+      const text = (inputEl.value || "").trim();
+      if (!text) {
+        console.warn("[AroxAI] Empty message, ignoring");
+        return;
+      }
+
+      console.log(`[AroxAI] Sending message: ${text.length} chars`);
+      inputEl.value = "";
+      autoResize();
+
+      chat.messages.push({ role: "user", content: text });
+      chat.updated = Date.now();
+      saveChats();
+      renderMessages();
+      maybeAutoTitle(chat, text);
+
+      await streamAssistant(chat);
+    }
+
+    async function regenerateFrom(assistantIndex) {
+      const chat = activeChat();
+      if (!chat) return;
+      while (chat.messages.length > assistantIndex) chat.messages.pop();
+      saveChats();
+      renderMessages();
+      await streamAssistant(chat);
+    }
+
+    async function streamAssistant(chat) {
+      console.log("[AroxAI] streamAssistant started");
+      btnSend.disabled = true;
+      btnStop.disabled = false;
+      setStatus("генерация…");
+      abortCtrl = new AbortController();
+
+      const mdEl = appendStreamingBubble();
+      let acc = "";
+      let sseBuf = "";
+
+      const payload = {
+        messages: chat.messages.map(m => ({ role: m.role, content: m.content || "" })),
+        model: settings.model || undefined,
+        temperature: settings.temperature,
+        maxTokens: settings.maxTokens,
+        system: settings.system || undefined
+      };
+
+      console.log("[AroxAI] Payload:", { 
+        model: payload.model, 
+        messagesCount: payload.messages.length,
+        temperature: payload.temperature,
+        maxTokens: payload.maxTokens,
+        hasSystem: !!payload.system
+      });
+
+      const handleSseFrame = (ev, data) => {
+        const name = (ev || "message").toLowerCase().trim();
+        console.log(`[AroxAI] SSE frame: event=${name}, dataLen=${(data || "").length}`);
+        
+        if (name === "delta") {
+          const delta = decodeDeltaText(data);
+          if (delta) {
+            acc += delta;
+            console.log(`[AroxAI] Delta appended, acc length now: ${acc.length}`);
+          }
+          return;
+        }
+        if (name === "error") {
+          let msg = data;
+          try {
+            const j = JSON.parse(data);
+            if (j && j.message) msg = j.message;
+          } catch { /* plain text */ }
+          console.error("[AroxAI] SSE error frame:", msg);
+          throw new Error(msg || "Ошибка потока от сервера");
+        }
+        if (name === "done") {
+          console.log("[AroxAI] SSE done event received");
+          return;
+        }
+        console.warn("[AroxAI] Unknown SSE event:", name);
+      };
+
+      const flushSse = () => {
+        try {
+          sseBuf = consumeSseBuffer(sseBuf, handleSseFrame);
+        } catch (e) {
+          console.error("[AroxAI] consumeSseBuffer error:", e);
+          throw e;
+        }
+      };
+
+      try {
+        console.info("[AroxAI] POST /api/chat/stream with", payload.messages.length, "messages");
+
+        const res = await fetch(`${API_BASE}/api/chat/stream`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+          body: JSON.stringify(payload),
+          signal: abortCtrl.signal
+        });
+
+        console.log("[AroxAI] Response status:", res.status, "ok:", res.ok, "body:", !!res.body);
+
+        if (!res.ok || !res.body) {
+          const detail = await parseErrorResponse(res);
+          console.error("[AroxAI] Error response:", res.status, detail);
+          
+          if (res.status === 401 || res.status === 403) {
+            throw new Error("🔐 Ключ Anthropic отклонён (401/403). Проверьте api-key / ANTHROPIC_API_KEY в application.yml.");
+          }
+          if (res.status === 503) {
+            throw new Error("❌ Сервер: нет API ключа (ANTHROPIC_API_KEY не задан). Проверьте application.yml!");
+          }
+          if (res.status === 400) {
+            throw new Error("⚠️ Неверный запрос: " + detail);
+          }
+          if (res.status === 429) {
+            throw new Error("🚫 Слишком много запросов (429). Подождите и попробуйте снова.");
+          }
+          throw new Error(detail || ("HTTP " + res.status));
+        }
+
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let chunkCount = 0;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) {
+            console.log("[AroxAI] Reader stream done after", chunkCount, "chunks");
+            break;
+          }
+          chunkCount++;
+          if (value && value.length > 0) {
+            sseBuf += dec.decode(value, { stream: true });
+            console.log(`[AroxAI] Chunk ${chunkCount}: ${value.length} bytes, sseBuf=${sseBuf.length}`);
+          }
+          
+          try {
+            flushSse();
+          } catch (e) {
+            console.error("[AroxAI] SSE frame parse error:", e);
+            throw e;
+          }
+          
+          if (mdEl && typeof mdEl.classList !== "undefined") {
+            mdEl.classList.add("typing-caret");
+            try {
+              mdEl.innerHTML = renderMarkdown(acc);
+              renderMath(mdEl);
+            } catch (e) {
+              console.error("[AroxAI] Error updating markdown while streaming:", e);
+            }
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+          }
+        }
+        
+        const finalDec = dec.decode();
+        if (finalDec) {
+          sseBuf += finalDec;
+          console.log("[AroxAI] Final decode:", finalDec.length, "bytes");
+        }
+        flushSse();
+
+        console.log("[AroxAI] Stream complete, acc.length =", acc.length);
+        
+        if (mdEl && typeof mdEl.classList !== "undefined") {
+          mdEl.classList.remove("typing-caret");
+          try {
+            mdEl.innerHTML = renderMarkdown(acc);
+            renderMath(mdEl);
+          } catch (e) {
+            console.error("[AroxAI] Error finalizing markdown:", e);
+          }
+        }
+
+        const wrap = mdEl && mdEl.closest && mdEl.closest(".msg");
+        if (wrap) wrap.removeAttribute("data-streaming");
+
+        if (!acc || !acc.trim()) {
+          const warn = "⚠️ Пустой ответ. Проверьте: (1) Модель в настройках, (2) ANTHROPIC_API_KEY на сервере, (3) Логи сервера";
+          console.warn("[AroxAI]", warn);
+          toast(warn);
+        }
+
+        chat.messages.push({ role: "assistant", content: acc });
+        chat.updated = Date.now();
+        saveChats();
+        renderChatList();
+        renderMessages();
+        setStatus("готов");
+        console.log("[AroxAI] ✅ Stream completed successfully");
+      } catch (e) {
+        console.error("[AroxAI] streamAssistant catch:", e);
+        removeStreamingBubble();
+        if (e && e.name === "AbortError") {
+          toast("⏹ Остановлено пользователем");
+          console.warn("[AroxAI] stream aborted");
+        } else {
+          const msg = (e && e.message) ? e.message : "❌ Ошибка соединения с сервером";
+          toast(msg);
+          console.error("[AroxAI] Stream error:", e);
+        }
+        setStatus("ошибка");
+      } finally {
+        btnSend.disabled = false;
+        btnStop.disabled = true;
+        abortCtrl = null;
+        setTimeout(() => setStatus("готов"), 600);
+      }
+    }
+
+    function stop() { abortCtrl && abortCtrl.abort(); }
+
+    async function loadModels() {
+      console.log("[AroxAI] loadModels starting...");
+      try {
+        const st = await fetch(`${API_BASE}/api/status`);
+        if (st.ok) {
+          const sj = await st.json();
+          console.log("[AroxAI] Status response:", sj);
+          if (sj && sj.apiKeySet === false) {
+            const msg = "⚠️ На сервере НЕ задан ANTHROPIC_API_KEY! Укажите переменную окружения или aroxai.anthropic.api-key в application.yml.";
+            toast(msg);
+            console.warn("[AroxAI]", msg);
+          } else if (sj && sj.apiKeySet === true) {
+            console.log("[AroxAI] ✓ API key is set on backend");
+          }
+        } else {
+          console.warn("[AroxAI] Status check failed:", st.status);
+        }
+        
+        const r = await fetch(`${API_BASE}/api/models`);
+        console.log("[AroxAI] /api/models response:", r.status);
+        
+        if (!r.ok) {
+          console.error("[AroxAI] loadModels HTTP error:", r.status);
+          toast("❌ Не удалось загрузить список моделей (HTTP " + r.status + ")");
+          return;
+        }
+        
+        const list = await r.json();
+        console.log("[AroxAI] Models loaded:", list.length, "models");
+        
+        const sel = $("#sel-model");
+        sel.innerHTML = "";
+        for (const m of list) {
+          const o = document.createElement("option");
+          o.value = m.id;
+          o.textContent = m.label || m.id;
+          sel.appendChild(o);
+          console.log(`[AroxAI]   - ${m.id}: ${m.label || m.id}`);
+        }
+        
+        if (settings.model && [...sel.options].some(o => o.value === settings.model)) {
+          sel.value = settings.model;
+          console.log("[AroxAI] Restored model from settings:", settings.model);
+        } else if (sel.options.length) {
+          sel.selectedIndex = 0;
+          settings.model = sel.value;
+          saveSettings();
+          console.log("[AroxAI] Selected first model:", settings.model);
+        }
+        modelPill.textContent = settings.model;
+      } catch (e) {
+        console.error("[AroxAI] loadModels exception:", e);
+        toast("❌ Ошибка загрузки моделей: " + (e.message || e));
+      }
+    }
+
+    function openSettings() {
+      $("#modal-settings").classList.add("open");
+      $("#rng-temp").value = String(settings.temperature);
+      $("#lbl-temp").textContent = "(" + settings.temperature.toFixed(2) + ")";
+      $("#num-max").value = String(settings.maxTokens);
+      $("#txt-system").value = settings.system || "";
+      loadModels().then(() => {
+        const sel = $("#sel-model");
+        if (settings.model && [...sel.options].some(o => o.value === settings.model)) sel.value = settings.model;
+      });
+    }
+    function closeSettings() { $("#modal-settings").classList.remove("open"); }
+    function saveSettingsUi() {
+      settings.model = $("#sel-model").value;
+      settings.temperature = Number($("#rng-temp").value);
+      settings.maxTokens = Number($("#num-max").value || 8192);
+      settings.system = $("#txt-system").value.trim();
+      saveSettings();
+      modelPill.textContent = settings.model;
+      closeSettings();
+      toast("Настройки сохранены");
+    }
+
+    function initNeuralCanvas() {
+      const c = $("#neural");
+      const ctx = c.getContext("2d");
+      const state = { nodes: [], links: [], w: 0, h: 0 };
+      function resize() {
+        state.w = c.width = Math.floor(innerWidth * devicePixelRatio);
+        state.h = c.height = Math.floor(innerHeight * devicePixelRatio);
+        c.style.width = innerWidth + "px";
+        c.style.height = innerHeight + "px";
+      }
+      function mkNodes(n) {
+        state.nodes = Array.from({ length: n }, () => ({
+          x: Math.random() * state.w,
+          y: Math.random() * state.h,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35
+        }));
+        state.links = [];
+        for (let i = 0; i < state.nodes.length; i++) {
+          for (let j = i + 1; j < state.nodes.length; j++) {
+            if (Math.hypot(state.nodes[i].x - state.nodes[j].x, state.nodes[i].y - state.nodes[j].y) < state.w * 0.12) {
+              state.links.push([i, j]);
+            }
+          }
+        }
+      }
+      resize();
+      mkNodes(Math.floor((innerWidth / 130) * 18));
+      addEventListener("resize", () => { resize(); mkNodes(Math.min(90, Math.floor((innerWidth / 130) * 18))); });
+
+      function tick() {
+        ctx.fillStyle = "#03030a";
+        ctx.fillRect(0, 0, state.w, state.h);
+        for (const p of state.nodes) {
+          p.x += p.vx * devicePixelRatio; p.y += p.vy * devicePixelRatio;
+          if (p.x < 0 || p.x > state.w) p.vx *= -1;
+          if (p.y < 0 || p.y > state.h) p.vy *= -1;
+        }
+        ctx.lineWidth = 1 * devicePixelRatio;
+        for (const [a, b] of state.links) {
+          const A = state.nodes[a], B = state.nodes[b];
+          const d = Math.hypot(A.x - B.x, A.y - B.y);
+          const alpha = Math.max(0, 0.35 - d / (state.w * 0.2));
+          ctx.strokeStyle = `rgba(56,232,255,${alpha * 0.35})`;
+          ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+        }
+        for (const p of state.nodes) {
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 10 * devicePixelRatio);
+          g.addColorStop(0, "rgba(182,108,255,0.95)");
+          g.addColorStop(1, "rgba(182,108,255,0)");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2.2 * devicePixelRatio, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    $("#btn-new").onclick = newChat;
+    $("#btn-settings").onclick = openSettings;
+    $("#btn-close-settings").onclick = closeSettings;
+    $("#btn-save-settings").onclick = saveSettingsUi;
+    $("#modal-settings").addEventListener("click", (e) => { if (e.target.id === "modal-settings") closeSettings(); });
+
+    $("#rng-temp").addEventListener("input", () => {
+      $("#lbl-temp").textContent = "(" + Number($("#rng-temp").value).toFixed(2) + ")";
+    });
+
+    btnSend.onclick = () => {
+      console.log("[AroxAI] btn-send clicked");
+      sendMessage();
+    };
+    btnStop.onclick = () => {
+      console.log("[AroxAI] btn-stop clicked");
+      stop();
+    };
+
+    inputEl.addEventListener("input", autoResize);
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        console.log("[AroxAI] Enter pressed in input");
+        e.preventDefault();
+        sendMessage();
+      } else if (e.key === "Enter" && e.shiftKey) {
+        console.log("[AroxAI] Shift+Enter pressed - allowing newline");
+      }
+    });
+
+    configureMarked();
+    console.log("[AroxAI] Marked configured");
+    
+    loadChats();
+    console.log("[AroxAI] Chats loaded, total:", chats.length);
+    
+    if (!chats.length) {
+      console.log("[AroxAI] No chats found, creating new one");
+      newChat();
+    } else {
+      console.log("[AroxAI] Selecting first chat");
+      selectChat(chats[0].id);
+    }
+    
+    console.log("[AroxAI] ✓ App initialized, waiting for user input");
+    initNeuralCanvas();
+    renderChatList();
+    renderMessages();
+    loadModels();
+    initNeuralCanvas();
+  </script>
+</body>
+</html>
